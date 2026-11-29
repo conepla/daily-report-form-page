@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JmL6ewOZFvBIP4YP8PJwrwFelOndrmP5bcnbrpBUjew='; style-src 'sha256-4knOVkOq0ka6Ef19voWREO1TImABUPeSW9s6Ef7Wy5M='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0qVtWepNaI9mAyWGZKnnf+h7uqM2yLdeNBDON24KpXY='; style-src 'sha256-vD7XCkQgE0EzZ7EOv/YRB2WBNfPpC5VQkt5L/0T68Dg='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +22,8 @@
   button:disabled { cursor: default; opacity: 0.6; }
   :focus-visible { outline: 3px solid #E8912D; outline-offset: 2px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .top { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px max(24px, calc((100% - 1072px) / 2)); display: flex; gap: 4px; }
-  .tab { height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--sub); font-weight: 700; }
+  .top { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px max(24px, calc((100% - 1072px) / 2)); display: flex; gap: 4px; overflow-x: auto; }
+  .tab { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--sub); font-weight: 700; white-space: nowrap; }
   .tab[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
   .tab.alert { color: var(--warn); }
   .tab.alert[aria-pressed="true"] { background: var(--warn-soft); color: var(--warn); }
@@ -174,6 +174,24 @@
   .edit-item { background: var(--surface); border-radius: 8px; padding: 8px 14px; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
   .edit-item .ba { display: grid; grid-template-columns: 130px minmax(0, 1fr) 24px minmax(0, 1fr); gap: 10px; align-items: baseline; }
   .edit-item .note { font-size: 12px; color: var(--warn); }
+  .wd-list { display: flex; flex-direction: column; gap: 12px; }
+  .month-nav { display: inline-flex; align-items: center; gap: 8px; }
+  .name-link { padding: 0; border: 0; background: transparent; color: var(--accent); font-weight: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+  .wd-day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .wd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 16px; background: var(--soft); border-bottom: 1px solid var(--line2); }
+  .wd-head .grow { flex: 1; }
+  .wd-total { font-weight: 700; }
+  .wd-row { display: grid; grid-template-columns: minmax(120px, 240px) 64px minmax(0, 1fr); gap: 2px 16px; align-items: baseline; padding: 8px 16px; border-bottom: 1px solid var(--line2); }
+  .wd-row:last-child { border-bottom: 0; }
+  .wd-task { font-size: 13px; font-weight: 700; color: var(--sub); overflow-wrap: anywhere; }
+  .wd-h { text-align: right; font-weight: 700; }
+  .wd-note, .wd-shared { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wd-note.none { color: var(--muted); }
+  .wd-shared { margin: 0; padding: 8px 16px; }
+  @media (max-width: 640px) {
+    .wd-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .wd-note { grid-column: 1 / -1; }
+  }
   .test-list { display: flex; flex-wrap: wrap; gap: 8px 18px; }
   .test-bar { display: flex; flex-wrap: wrap; gap: 8px; }
   .test-results { margin: 0; padding-left: 20px; font-size: 13px; }
@@ -208,6 +226,9 @@ let confirmDelete = null;
 const rejectDrafts = {};
 let reportStale = false;
 const picked = {};
+let detailSel = null;
+const detailData = {};
+let detailGen = 0;
 let editSel = null;
 const editData = {};
 let edits = {};
@@ -304,12 +325,14 @@ function render() {
         error = '';
         if (key === 'report' && reportStale) { reportStale = false; loadMonth(D.ym); return; }
         if (key === 'edit') { openEdit(); return; }
+        if (key === 'detail') { openDetail(); return; }
         render();
       } } }, label);
   }
   const pending = D.requests.length;
   add(app, el('nav', { class: 'top', 'aria-label': '管理メニュー' },
     tab('report', '月次レポート'),
+    tab('detail', '稼働の詳細'),
     tab('requests', '承認待ち' + (pending ? '（' + pending + '）' : ''), pending > 0),
     tab('edit', '報告の編集'),
     tab('members', 'メンバーと作業内容')));
@@ -317,6 +340,7 @@ function render() {
   if (error) add(page, el('p', { class: 'err', role: 'alert' }, error));
   if (message) add(page, el('p', { class: 'msg', role: 'status' }, message.text, message.url ? [' ', el('a', { href: message.url, target: '_blank', rel: 'noopener noreferrer' }, '開く')] : null));
   if (view === 'report') add(page, reportView());
+  if (view === 'detail') add(page, detailView());
   if (view === 'requests') add(page, requestsView());
   if (view === 'edit') add(page, editView());
   if (view === 'members') add(page, membersView());
@@ -353,7 +377,7 @@ function reportView() {
             el('th', { scope: 'col', class: 'r' }, '報告した日'))),
           el('tbody', null, D.members.map(function (m) {
             return el('tr', null,
-              el('th', { scope: 'row', css: 'white-space:nowrap' }, m.name),
+              el('th', { scope: 'row', css: 'white-space:nowrap' }, nameLink(m)),
               el('td', null, el('div', { class: 'barcell' }, el('span', { class: 'num' }, m.hoursLabel),
                 el('span', { class: 'track', 'aria-hidden': 'true' }, el('span', { class: 'fill', css: 'width:' + Math.round(m.hours / max * 1000) / 10 + '%' })))),
               el('td', { class: 'r num' }, m.reportDays + '日'));
@@ -377,6 +401,11 @@ function reportView() {
         })))) : el('p', { class: 'hint' }, '要確認の項目はありません。'))
   ];
 }
+function nameLink(m) {
+  if (!D.memberList.some(function (x) { return x.slackId === m.slackId; })) return m.name;
+  return el('button', { type: 'button', class: 'name-link', 'data-slack': m.slackId, 'aria-label': m.name + 'さんの稼働の詳細を見る',
+    on: { click: function () { openDetail(m.slackId, D.ym); } } }, m.name);
+}
 function memberTasksCard() {
   const list = D.members.filter(function (m) { return m.hours > 0; });
   return el('section', { class: 'card' },
@@ -385,7 +414,7 @@ function memberTasksCard() {
     list.length
       ? el('div', { class: 'mt-grid' }, list.map(function (m) {
           return el('div', { class: 'mt' },
-            el('div', { class: 'mt-top' }, el('b', { class: 'mt-name' }, m.name), el('span', { class: 'num' }, m.hoursLabel)),
+            el('div', { class: 'mt-top' }, el('b', { class: 'mt-name' }, nameLink(m)), el('span', { class: 'num' }, m.hoursLabel)),
             m.tasks.map(function (t) {
               return el('div', { class: 'mt-task' },
                 el('span', { class: 'mt-tname' }, t.name),
@@ -394,6 +423,113 @@ function memberTasksCard() {
             }));
         }))
       : el('p', { class: 'hint' }, 'この月の記録はまだありません。'));
+}
+function openDetail(slackId, ym) {
+  if (view !== 'detail') window.scrollTo(0, 0);
+  if (slackId) detailSel = { slackId: slackId, ym: ym || D.ym };
+  fixDetailSel();
+  view = 'detail';
+  message = null;
+  error = '';
+  loadDetail();
+}
+function fixDetailSel() {
+  if (detailSel && !D.memberList.some(function (x) { return x.slackId === detailSel.slackId; })) detailSel = null;
+  if (!detailSel) {
+    const first = D.memberList.find(function (x) { return x.active; }) || D.memberList[0];
+    if (first) detailSel = { slackId: first.slackId, ym: D.ym };
+  }
+}
+function loadDetail() {
+  if (!detailSel || detailData[detailSel.slackId + '|' + detailSel.ym]) { render(); return; }
+  const k = detailSel.slackId + '|' + detailSel.ym;
+  const gen = detailGen;
+  call('getEditMonth', [detailSel.slackId, detailSel.ym], function (m) {
+    if (gen === detailGen) detailData[k] = m;
+  });
+}
+function clearDetail() {
+  detailGen++;
+  Object.keys(detailData).forEach(function (k) { delete detailData[k]; });
+  if (view === 'detail') {
+    fixDetailSel();
+    loadDetail();
+  }
+}
+function dayTasks(m, day) {
+  return m.tasks.filter(function (t) { return Number(day.hours[t]) > 0; });
+}
+function dayHours(m, day) {
+  return dayTasks(m, day).reduce(function (a, t) { return a + Number(day.hours[t]); }, 0);
+}
+function detailDay(m, day) {
+  const list = dayTasks(m, day);
+  const total = dayHours(m, day);
+  const notes = list.map(function (t) { return noteText(day, t); });
+  const shared = list.length > 1 && notes[0] && notes.every(function (n) { return n === notes[0]; }) ? notes[0] : '';
+  return el('section', { class: 'wd-day', 'data-ymd': day.ymd, 'aria-label': day.label + 'の報告' },
+    el('div', { class: 'wd-head' },
+      el('b', { class: 'edate' + (day.wd === 0 ? ' sun' : day.wd === 6 ? ' sat' : '') }, day.label),
+      total > D.overHours ? el('span', { class: 'tag over' }, D.overHours + '時間超え') : null,
+      day.pending ? el('span', { class: 'tag late', title: '承認待ちの申請（' + day.pending + '）があります' }, '申請中') : null,
+      el('span', { class: 'grow' }),
+      el('span', { class: 'wd-total num' }, '合計 ' + total + '時間')),
+    list.map(function (t, i) {
+      return el('div', { class: 'wd-row', 'data-task': t },
+        el('span', { class: 'wd-task' }, t),
+        el('span', { class: 'wd-h num' }, Number(day.hours[t]) + '時間'),
+        shared ? el('span', { class: 'wd-note' }) : el('span', { class: 'wd-note' + (notes[i] ? '' : ' none') }, notes[i] || '—'));
+    }),
+    shared ? el('p', { class: 'wd-shared' }, shared) : null);
+}
+function detailView() {
+  const head = el('div', { class: 'toolbar-left' },
+    el('h1', null, '稼働の詳細'),
+    el('p', { class: 'hint' }, 'メンバーと月を選ぶと、その人の1か月分の報告が、日付ごとに「作業内容・時間・何をしたか」で並びます。報告がない日（作業なし）は出しません。'),
+    el('p', { class: 'hint' }, 'ここは見るだけです。月次レポートの「メンバー別」の名前を押しても開きます。'));
+  if (!detailSel) return [head, el('p', { class: 'empty' }, 'メンバーがいません。「メンバーと作業内容」で追加してください。')];
+  const m = detailData[detailSel.slackId + '|' + detailSel.ym];
+  if (!m) return [head, el('p', { class: 'loading' }, '読み込み中…')];
+  const months = editMonthList();
+  const idx = months.indexOf(detailSel.ym);
+  function goMonth(i) { detailSel.ym = months[i]; message = null; loadDetail(); }
+  const days = m.days.filter(function (d) { return dayHours(m, d) > 0; });
+  const total = days.reduce(function (a, d) { return a + dayHours(m, d); }, 0);
+  const toolbar = el('div', { class: 'toolbar' },
+    el('div', { class: 'toolbar-right' },
+      el('label', { for: 'detail-member', css: 'font-weight:700' }, 'メンバー'),
+      el('select', { id: 'detail-member', class: 'select', disabled: busy, on: { change: function (e) {
+        detailSel.slackId = e.target.value;
+        message = null;
+        loadDetail();
+      } } }, D.memberList.map(function (x) {
+        return el('option', { value: x.slackId, selected: x.slackId === detailSel.slackId }, x.name + (x.active ? '' : '（休止中）'));
+      })),
+      el('span', { class: 'month-nav' },
+        el('button', { type: 'button', id: 'detail-prev', class: 'btn btn-outline', 'aria-label': '前の月', disabled: busy || idx < 0 || idx >= months.length - 1,
+          on: { click: function () { goMonth(idx + 1); } } }, '‹'),
+        el('b', { id: 'detail-month-title', css: 'min-width:110px;text-align:center;font-size:16px' }, m.label),
+        el('button', { type: 'button', id: 'detail-next', class: 'btn btn-outline', 'aria-label': '次の月', disabled: busy || idx <= 0,
+          on: { click: function () { goMonth(idx - 1); } } }, '›'))),
+    el('div', { class: 'toolbar-right' },
+      el('span', { class: 'hint wd-summary' }, 'この月の合計 ', el('b', { id: 'detail-month-total', css: 'font-size:18px;color:#1B2433' }, total + '時間'),
+        '　報告した日 ' + days.length + '日'),
+      el('button', { type: 'button', id: 'detail-reload', class: 'linkish', disabled: busy, title: '本人の送信や承認で変わった内容を読み直します',
+        on: { click: function () {
+          delete detailData[detailSel.slackId + '|' + detailSel.ym];
+          message = null;
+          loadDetail();
+        } } }, '読み直す'),
+      el('button', { type: 'button', id: 'detail-edit', class: 'btn btn-outline', disabled: busy, on: { click: function () {
+        editSel = { slackId: detailSel.slackId, ym: detailSel.ym };
+        view = 'edit';
+        message = null;
+        error = '';
+        openEdit();
+      } } }, 'この月を直す')));
+  return [head, toolbar,
+    el('div', { class: 'wd-list', 'aria-label': m.name + 'さんの' + m.label + 'の報告' },
+      days.length ? days.map(function (d) { return detailDay(m, d); }) : el('p', { class: 'hint' }, 'この月の報告はありません。'))];
 }
 function requestsView() {
   return [
@@ -412,7 +548,7 @@ function approveMany(nos) {
     Object.keys(picked).forEach(function (k) { delete picked[k]; });
     confirmAll = false;
     D.requests = res.requests;
-    if (res.approved) { reportStale = true; editStale = true; }
+    if (res.approved) { reportStale = true; editStale = true; clearDetail(); }
     let text = res.approved + '件を承認しました。「報告」シートに反映し、本人にDMで知らせました。';
     if (res.failed.length) {
       text += ' 承認できなかったもの：' + res.failed.map(function (f) { return 'No.' + f.no + '（' + f.error + '）'; }).join('、');
@@ -498,6 +634,7 @@ function requestCard(q) {
           D.requests = list;
           editStale = true;
           reportStale = true;
+          clearDetail();
           message = { text: who + 'の申請を承認しました。「報告」シートに反映し、本人にDMで知らせました。' };
         });
       } } }, '承認する'),
@@ -506,6 +643,7 @@ function requestCard(q) {
           delete rejectDrafts[q.no];
           D.requests = list;
           editStale = true;
+          clearDetail();
           message = { text: who + 'の申請を却下しました。本人にDMで知らせました。' };
         });
       } } }, '却下する')));
@@ -782,6 +920,7 @@ function applyAllEdits() {
     else setTimeout(loadEdit, 0);
     if (res.requests) D.requests = res.requests;
     reportStale = true;
+    clearDetail();
     let text = res.count + '日分を反映しました。「報告」シートに書き込み、';
     if (!notify) text += '本人には知らせていません。';
     else if (res.notNotified.length) text += '本人にDMで知らせました（送れなかった人：' + res.notNotified.join('、') + '）。';
@@ -906,6 +1045,7 @@ function editView() {
 function setMembers(list, text) {
   D.memberList = list;
   editStale = true;
+  clearDetail();
   message = text ? { text: text } : null;
 }
 function membersView() {

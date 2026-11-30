@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0qVtWepNaI9mAyWGZKnnf+h7uqM2yLdeNBDON24KpXY='; style-src 'sha256-vD7XCkQgE0EzZ7EOv/YRB2WBNfPpC5VQkt5L/0T68Dg='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oSFbND25vMVZNRzh9JJO+PMCekP9IK+XwpDyqtUauig='; style-src 'sha256-Aar08qrLukFdUfs2LV2EhEUuARK+Hc5wsm/O30T/ypg='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -100,6 +100,8 @@
   .add { display: flex; gap: 6px; }
   .add input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px dashed #A9B3C0; border-radius: 8px; background: var(--surface); }
   .remind-state { font-size: 12px; color: var(--muted); }
+  .leader-sel { height: 32px; max-width: 240px; font-size: 13px; }
+  .team-line { font-size: 12px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 6px; padding: 3px 8px; }
   .url-btns { display: flex; flex-wrap: wrap; gap: 6px; }
   .btn-mini { height: 28px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--accent); font-size: 12px; font-weight: 700; }
   .btn-mini.danger { border-color: #A04A08; color: #A04A08; }
@@ -1053,7 +1055,8 @@ function membersView() {
     el('div', { class: 'toolbar-left' },
       el('h1', null, 'メンバーと作業内容'),
       el('p', { class: 'hint' }, '作業内容は、その人の報告フォームにこの順番で並びます（5個くらいまでがおすすめ。スマホで1画面に収まります）。▲▼で順番を変えられます。外しても、過去の報告はそのまま残ります。'),
-      el('p', { class: 'hint' }, '状態が「有効」で、毎日のリマインドが「オン」の人に、毎日の依頼DMが届きます（オン／オフは本人が報告フォームで切り替えます）。言語を「English」にすると、その人のDMと報告フォームが英語になります。')),
+      el('p', { class: 'hint' }, '状態が「有効」で、毎日のリマインドが「オン」の人に、毎日の依頼DMが届きます（オン／オフは本人が報告フォームで切り替えます）。言語を「English」にすると、その人のDMと報告フォームが英語になります。'),
+      el('p', { class: 'hint' }, 'リーダーを選ぶと、リーダーは自分の報告フォームの「チーム」から、配下のメンバーの報告を見られます（見るだけで、直したり承認したりはできません）。配下のメンバーには「リーダーも見られます」と表示されます。')),
     urlCard(),
     D.memberList.map(memberRow),
     newMemberForm(),
@@ -1151,6 +1154,7 @@ function memberRow(m) {
       } } }, '✕'));
   });
   const inputId = 'new-task-' + id;
+  const team = D.memberList.filter(function (x) { return x.leader === id && x.slackId !== id; });
   return el('section', { class: 'mem' + (m.active ? '' : ' off'), 'data-slack': id },
     el('div', { class: 'side' },
       el('div', { class: 'who' }, el('b', null, m.name), el('span', null, id + (m.start ? '　開始日 ' + m.start : ''))),
@@ -1160,6 +1164,17 @@ function memberRow(m) {
       seg('lang', '言語', [{ value: 'ja', label: '日本語' }, { value: 'en', label: 'English' }], m.lang, function (v) {
         call('setMemberLang', [id, v], function (list) { setMembers(list, m.name + 'さんの言語を「' + (v === 'en' ? 'English' : '日本語') + '」にしました。'); });
       }),
+      el('label', { class: 'seg-label', for: 'leader-' + id }, 'リーダー'),
+      el('select', { id: 'leader-' + id, class: 'select leader-sel', disabled: busy, on: { change: function (e) {
+        const v = e.target.value;
+        const leader = D.memberList.find(function (x) { return x.slackId === v; });
+        call('setMemberLeader', [id, v], function (list) { setMembers(list, m.name + 'さんのリーダーを「' + (leader ? leader.name : 'なし') + '」にしました。'); });
+      } } },
+        el('option', { value: '', selected: !m.leader }, '（なし）'),
+        D.memberList.filter(function (x) { return x.slackId !== id; }).map(function (x) {
+          return el('option', { value: x.slackId, selected: x.slackId === m.leader }, x.name + (x.active ? '' : '（休止中）'));
+        })),
+      team.length ? el('span', { class: 'team-line' }, '配下のメンバー：' + team.map(function (x) { return x.name; }).join('、')) : null,
       el('span', { class: 'remind-state' }, '毎日のリマインド：' + (m.remind ? 'オン' : 'オフ')),
       el('div', { class: 'url-btns' },
         el('button', { type: 'button', class: 'btn-mini show-url', disabled: busy, on: { click: function () {

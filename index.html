@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KQXw1qPo1JYy7qTrYN0xEyM2ezFGY0g1mw7lsb2QLeM='; style-src 'sha256-891V6HlpZkVvz9/wOIeczYG5oLBOItlsOD+NChqbwlo='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+y+ncZDySJxxiVEhV1VLGd+9is248haKM8PwqPOJA58='; style-src 'sha256-Vg71dFhba/ovPbByEUjRBuW9rg8yURpOL/muvVS3wYg='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,6 +155,35 @@
   .fb-actions { display: flex; gap: 8px; }
   .fb-actions .send { flex: none; padding: 0 28px; }
   .thanks { margin: 0; padding: 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+  .hd-links { display: flex; align-items: center; gap: 14px; }
+  .team-title { margin: 6px 0 0; font-size: 19px; }
+  .team-list { overflow: hidden; }
+  .tm { width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line2); background: transparent; color: var(--ink); text-align: left;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; column-gap: 10px; row-gap: 1px; align-items: center; }
+  .tm:last-child { border-bottom: 0; }
+  .tm-name { font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+  .tm-h { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .tm-go { grid-row: 1 / 3; grid-column: 3; color: var(--muted); }
+  .tm-sub { grid-column: 1 / 3; font-size: 12px; color: var(--muted); }
+  .tm.late .tm-sub { color: var(--warn); font-weight: 700; }
+  .team-sel { height: 42px; width: 100%; padding: 0 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; }
+  .loading-line { margin: 8px 2px; color: var(--muted); }
+  .team-retry { flex: none; align-self: flex-start; padding: 0 18px; }
+  .wd-list { display: flex; flex-direction: column; gap: 8px; }
+  .wd-day { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .wd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 12px; background: var(--soft); border-bottom: 1px solid var(--line2); }
+  .wd-head .grow { flex: 1; }
+  .wd-date.sun { color: var(--sun); } .wd-date.sat { color: var(--sat); }
+  .wd-total { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .over-tag { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 7px; color: var(--accent-ink); background: var(--accent-soft); }
+  .wd-row { padding: 7px 12px; border-bottom: 1px solid var(--line2); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; }
+  .wd-row:last-child { border-bottom: 0; }
+  .wd-task { font-size: 12px; font-weight: 700; color: var(--sub); overflow-wrap: anywhere; }
+  .wd-h { font-size: 13px; font-weight: 700; text-align: right; }
+  .wd-note, .wd-shared { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+  .wd-note.none { color: var(--muted); }
+  .wd-shared { margin: 0; padding: 7px 12px; }
+  .leader-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; }
   @media (min-width: 768px) {
     .body { max-width: 1100px; padding: 16px 24px 16px; display: grid; grid-template-columns: 380px minmax(0, 1fr); align-items: start; gap: 24px; }
     .body.single { display: flex; max-width: 640px; }
@@ -286,7 +315,26 @@ const TEXT = {
     reasonLabel: '理由：{reason}',
     reqPills: { pending: '申請中', approved: '承認済み', rejected: '却下' },
     reqPillClear: '取り消しを申請中',
-    actReq: '申請する', actReqFix: '修正を申請'
+    actReq: '申請する', actReqFix: '修正を申請',
+    toTeam: 'チーム ›',
+    backTeam: '‹ チーム',
+    teamTitle: 'チーム',
+    teamHint: '見るだけです。あなたのチームのメンバーの報告を見られます。',
+    teamTotal: '{m}月のチームの合計',
+    teamMembers: '人数',
+    teamPeople: '{n}人',
+    teamTap: 'メンバーを押すと、日ごとに何をしたかを見られます。',
+    teamNone: 'この月に表示できるメンバーはいません。',
+    tmSub: '{days}報告・最後の報告：{last}',
+    lastToday: '今日',
+    lastAgo: '{date}（{n}日前）',
+    lastNone: 'まだありません',
+    paused: '（休止中）',
+    memberLabel: 'メンバー',
+    noReports: 'この月の報告はありません。',
+    overTag: '{h}時間超え',
+    retry: 'もう一度読み込む',
+    leaderNote: 'あなたの報告は、チームのリーダー（{name}さん）も見られます。'
   },
   en: {
     weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
@@ -386,7 +434,26 @@ const TEXT = {
     reasonLabel: 'Reason: {reason}',
     reqPills: { pending: 'Requested', approved: 'Approved', rejected: 'Rejected' },
     reqPillClear: 'Req: remove',
-    actReq: 'Request', actReqFix: 'Request fix'
+    actReq: 'Request', actReqFix: 'Request fix',
+    toTeam: 'Team ›',
+    backTeam: '‹ Team',
+    teamTitle: 'Team',
+    teamHint: 'View only. You can see the reports of the members on your team.',
+    teamTotal: 'Team total ({mon})',
+    teamMembers: 'Members',
+    teamPeople: '{n}',
+    teamTap: 'Tap a member to see what they did each day.',
+    teamNone: 'No members to show for this month.',
+    tmSub: '{days} reported · Last report: {last}',
+    lastToday: 'today',
+    lastAgo: '{date} ({n} days ago)',
+    lastNone: 'none yet',
+    paused: ' (paused)',
+    memberLabel: 'Member',
+    noReports: 'No reports this month.',
+    overTag: 'Over {h}h',
+    retry: 'Try again',
+    leaderNote: 'Your reports can also be seen by your team leader: {name}.'
   }
 };
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -427,7 +494,12 @@ function initState() {
   minDate: BOOT.data.minDate,
   backDays: BOOT.data.backDays,
   prev: BOOT.data.prev,
-  remind: BOOT.remind
+  remind: BOOT.remind,
+  teamYm: BOOT.today.slice(0, 7),
+  teamMember: '',
+  teamLists: {},
+  teamMonths: {},
+  teamPeople: []
   };
 }
 function applyData(data) {
@@ -724,7 +796,8 @@ function withdrawDay(ymd) {
 function render() {
   const app = document.getElementById('app');
   app.textContent = '';
-  add(app, [header(), S.view === 'month' ? monthView() : S.view === 'feedback' ? feedbackView() : S.submitted ? doneView() : formView()]);
+  add(app, [header(), S.view === 'month' ? monthView() : S.view === 'feedback' ? feedbackView() :
+    S.view === 'team' ? teamView() : S.view === 'teamMember' ? teamMemberView() : S.submitted ? doneView() : formView()]);
   const reason = document.getElementById('reason');
   if (reason) fitComment(reason);
   Array.prototype.forEach.call(document.querySelectorAll('textarea.note'), fitComment);
@@ -735,9 +808,16 @@ function fitComment(box) {
   else box.style.height = '';
 }
 function header() {
-  const link = S.view !== 'form'
-    ? el('button', { type: 'button', id: 'back-to-form', class: 'hd-link', on: { click: function () { load(S.date); } } }, t('back'))
-    : el('button', { type: 'button', id: 'to-month', class: 'hd-link', on: { click: function () { showMonth(); window.scrollTo(0, 0); } } }, t('toMonth'));
+  let link;
+  if (S.view === 'teamMember') {
+    link = el('button', { type: 'button', id: 'back-to-team', class: 'hd-link', on: { click: function () { showTeam(); } } }, t('backTeam'));
+  } else if (S.view !== 'form') {
+    link = el('button', { type: 'button', id: 'back-to-form', class: 'hd-link', on: { click: function () { load(S.date); } } }, t('back'));
+  } else {
+    link = el('span', { class: 'hd-links' },
+      BOOT.team ? el('button', { type: 'button', id: 'to-team', class: 'hd-link', on: { click: openTeam } }, t('toTeam')) : null,
+      el('button', { type: 'button', id: 'to-month', class: 'hd-link', on: { click: function () { showMonth(); window.scrollTo(0, 0); } } }, t('toMonth')));
+  }
   return el('header', { class: 'hd' }, el('span', null, el('b', null, BOOT.name), LANG === 'ja' ? ' さん' : ''), link);
 }
 function dayCell(ymd) {
@@ -950,6 +1030,7 @@ function monthView() {
   function go(n) { S.listMonth = shiftMonth(ym, n); S.notice = ''; S.error = ''; render(); }
   return el('div', { class: 'body month' },
     el('p', { class: 'lock' }, t('lock', { name: BOOT.name })),
+    BOOT.leaderName ? el('p', { class: 'leader-note' }, t('leaderNote', { name: BOOT.leaderName })) : null,
     S.error ? el('p', { class: 'error', role: 'alert' }, S.error) : null,
     S.notice ? el('p', { class: 'notice', role: 'status' }, S.notice) : null,
     el('div', { class: 'month-nav' },
@@ -979,6 +1060,157 @@ function monthView() {
       : el('button', { type: 'button', id: 'reissue', class: 'linkish danger', disabled: S.busy,
           on: { click: function () { S.confirmReissue = true; S.error = ''; S.notice = ''; render(); } } }, t('reissueLink')),
     el('button', { type: 'button', id: 'to-feedback', class: 'feedback-link', on: { click: showFeedback } }, t('feedbackLink')));
+}
+function openTeam() {
+  S.teamLists = {};
+  S.teamMonths = {};
+  S.teamPeople = [];
+  S.teamYm = BOOT.today.slice(0, 7);
+  showTeam();
+}
+function showTeam() {
+  S.view = 'team';
+  S.submitted = false;
+  S.error = '';
+  S.notice = '';
+  window.scrollTo(0, 0);
+  loadTeamList();
+}
+function loadTeamList() {
+  const ym = S.teamYm;
+  if (S.teamLists[ym]) { render(); return; }
+  S.busy = true;
+  render();
+  call_('teamSummary', [ym], function (data) {
+    S.busy = false;
+    S.teamLists[ym] = data;
+    const seen = {};
+    S.teamPeople = data.members.concat(S.teamPeople).filter(function (m) {
+      if (seen[m.slackId]) return false;
+      seen[m.slackId] = true;
+      return true;
+    }).map(function (m) { return { slackId: m.slackId, name: m.name, active: m.active }; });
+    render();
+  }, failed);
+}
+function showTeamMember(slackId) {
+  S.teamMember = slackId;
+  S.view = 'teamMember';
+  S.error = '';
+  window.scrollTo(0, 0);
+  loadTeamMember();
+}
+function loadTeamMember() {
+  const k = S.teamMember + '|' + S.teamYm;
+  if (S.teamMonths[k]) { render(); return; }
+  S.busy = true;
+  render();
+  call_('teamMonth', [S.teamMember, S.teamYm], function (data) {
+    S.busy = false;
+    S.teamMonths[k] = data;
+    render();
+  }, failed);
+}
+function daysAgo(ymd) {
+  const a = parts(ymd), b = parts(BOOT.today);
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+}
+function shortDate(ymd) {
+  const p = parts(ymd);
+  return LANG === 'en' ? MONTHS_EN[p[1] - 1] + ' ' + p[2] : p[1] + '月' + p[2] + '日';
+}
+function lastText(last) {
+  if (!last) return t('lastNone');
+  const n = daysAgo(last);
+  if (n <= 0) return t('lastToday');
+  return n >= 7 ? t('lastAgo', { date: shortDate(last), n: n }) : shortDate(last);
+}
+function teamPending(reload) {
+  if (S.error && !S.busy) {
+    return el('button', { type: 'button', id: 'team-retry', class: 'btn-outline team-retry', on: { click: function () { S.error = ''; reload(); } } }, t('retry'));
+  }
+  return el('p', { class: 'loading-line' }, t('loading'));
+}
+function teamMonthNav(onMove) {
+  const ym = S.teamYm, cur = BOOT.today.slice(0, 7);
+  function go(n) { S.teamYm = shiftMonth(ym, n); S.error = ''; onMove(); }
+  return el('div', { class: 'month-nav' },
+    el('button', { type: 'button', id: 'team-prev', class: 'linkish', disabled: S.busy || ym <= shiftMonth(cur, -12),
+      on: { click: function () { go(-1); } } }, '‹ ' + t('prevMonth')),
+    el('b', null, t('monthTitle', monthParams(ym))),
+    el('button', { type: 'button', id: 'team-next', class: 'linkish', disabled: S.busy || ym >= cur,
+      on: { click: function () { go(1); } } }, t('nextMonth') + ' ›'));
+}
+function teamView() {
+  const data = S.teamLists[S.teamYm];
+  const P = monthParams(S.teamYm);
+  return el('div', { class: 'body month team' },
+    el('h2', { class: 'team-title' }, t('teamTitle')),
+    el('p', { class: 'lock' }, t('teamHint')),
+    S.error ? el('p', { class: 'error', role: 'alert' }, S.error) : null,
+    teamMonthNav(loadTeamList),
+    !data ? teamPending(loadTeamList) : [
+      el('section', { class: 'card summary' },
+        el('div', { class: 'summary-top' }, el('b', null, t('teamTotal', P)), el('span', { class: 'big' }, fmt(data.total))),
+        el('div', { class: 'stats' },
+          el('div', { class: 'stat' }, el('span', { class: 'k' }, t('teamMembers')), el('span', { class: 'v' }, t('teamPeople', { n: data.members.length }))),
+          el('div', { class: 'stat' }, el('span', { class: 'k' }, t('reported')), el('span', { class: 'v' }, dayCount(data.days))))),
+      data.members.length
+        ? [el('div', { class: 'card team-list' }, data.members.map(function (m) {
+            const late = !m.last || daysAgo(m.last) >= 7;
+            return el('button', { type: 'button', class: 'tm' + (late ? ' late' : ''), 'data-slack': m.slackId, disabled: S.busy,
+              on: { click: function () { showTeamMember(m.slackId); } } },
+              el('span', { class: 'tm-name' }, m.name + (m.active ? '' : t('paused'))),
+              el('span', { class: 'tm-h' }, fmt(m.hours)),
+              el('span', { class: 'tm-go', 'aria-hidden': 'true' }, '›'),
+              el('span', { class: 'tm-sub' }, t('tmSub', { days: dayCount(m.days), last: lastText(m.last) })));
+          })), el('p', { class: 'month-note' }, t('teamTap'))]
+        : el('p', { class: 'month-note' }, t('teamNone'))
+    ]);
+}
+function teamDay(day) {
+  const total = sumRows(day.rows);
+  const notes = day.rows.map(function (r) { return String(r.note == null ? '' : r.note).trim(); });
+  const shared = day.rows.length > 1 && notes[0] && notes.every(function (n) { return n === notes[0]; }) ? notes[0] : '';
+  return el('section', { class: 'wd-day', 'data-ymd': day.ymd },
+    el('div', { class: 'wd-head' },
+      el('b', { class: 'wd-date ' + wdClass(weekday(day.ymd)) }, dayLabel(day.ymd)),
+      total > BOOT.overHours ? el('span', { class: 'over-tag' }, t('overTag', { h: BOOT.overHours })) : null,
+      el('span', { class: 'grow' }),
+      el('span', { class: 'wd-total' }, t('total', { h: fmt(total) }))),
+    day.rows.map(function (r, i) {
+      return el('div', { class: 'wd-row', 'data-task': r.task },
+        el('span', { class: 'wd-task' }, r.task),
+        el('span', { class: 'wd-h' }, fmt(Number(r.hours))),
+        shared ? null : el('span', { class: 'wd-note' + (notes[i] ? '' : ' none') }, notes[i] || '—'));
+    }),
+    shared ? el('p', { class: 'wd-shared' }, shared) : null);
+}
+function teamMemberView() {
+  const data = S.teamMonths[S.teamMember + '|' + S.teamYm];
+  const people = S.teamPeople.some(function (m) { return m.slackId === S.teamMember; }) ? S.teamPeople
+    : S.teamPeople.concat([{ slackId: S.teamMember, name: data ? data.name : S.teamMember, active: true }]);
+  return el('div', { class: 'body month team' },
+    el('label', { class: 'sr', for: 'team-member' }, t('memberLabel')),
+    el('select', { id: 'team-member', class: 'team-sel', disabled: S.busy, on: { change: function (e) {
+      S.teamMember = e.target.value;
+      S.error = '';
+      loadTeamMember();
+    } } }, people.map(function (m) {
+      const o = el('option', { value: m.slackId }, m.name + (m.active ? '' : t('paused')));
+      if (m.slackId === S.teamMember) o.selected = true;
+      return o;
+    })),
+    S.error ? el('p', { class: 'error', role: 'alert' }, S.error) : null,
+    teamMonthNav(loadTeamMember),
+    !data ? teamPending(loadTeamMember) : [
+      el('section', { class: 'card summary' },
+        el('div', { class: 'summary-top' }, el('b', null, t('monthTotal', monthParams(S.teamYm))),
+          el('span', { class: 'big' }, fmt(data.days.reduce(function (a, d) { return a + sumRows(d.rows); }, 0)))),
+        el('div', { class: 'stats' },
+          el('div', { class: 'stat' }, el('span', { class: 'k' }, t('reported')), el('span', { class: 'v' }, dayCount(data.days.length))))),
+      data.days.length ? el('div', { class: 'wd-list' }, data.days.map(teamDay)) : el('p', { class: 'month-note' }, t('noReports'))
+    ]);
 }
 function reissueMyUrl() {
   if (S.busy) return;

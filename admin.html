@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oSFbND25vMVZNRzh9JJO+PMCekP9IK+XwpDyqtUauig='; style-src 'sha256-Aar08qrLukFdUfs2LV2EhEUuARK+Hc5wsm/O30T/ypg='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-slPpkfZbvreufTOaNnvgKrxJTXhlEmK+IyXkFWwKxN0='; style-src 'sha256-WKjVpukbH8Ma0pxPVK/iVv+1kXOlkrFQM6+dyb5rnIU='; connect-src https://script.google.com/macros/s/AKfycbxFATl0jolr2Zn7HLqEV-F2Igt6a_QANu9hLqgHYcm-0g1H2EE6zd96xZ9jY4dbhpU1-w/exec https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -178,6 +178,16 @@
   .edit-item .note { font-size: 12px; color: var(--warn); }
   .wd-list { display: flex; flex-direction: column; gap: 12px; }
   .month-nav { display: inline-flex; align-items: center; gap: 8px; }
+  .wd-head .cnt { font-size: 13px; color: var(--muted); }
+  .wd-person + .wd-person { border-top: 1px solid var(--line2); }
+  .wd-phead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 9px 16px 3px; }
+  .wd-phead .grow { flex: 1; }
+  .wd-pname { font-weight: 700; }
+  .wd-ptotal { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wd-person .wd-row { border-bottom: 0; padding: 3px 16px 3px 32px; }
+  .wd-person .wd-row:last-child, .wd-person .wd-shared { padding-bottom: 10px; }
+  .wd-person .wd-shared { padding-left: 32px; }
+  .tag.req { color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
   .name-link { padding: 0; border: 0; background: transparent; color: var(--accent); font-weight: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
   .wd-day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .wd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 16px; background: var(--soft); border-bottom: 1px solid var(--line2); }
@@ -322,6 +332,7 @@ function render() {
   function tab(key, label, alert) {
     return el('button', { type: 'button', class: 'tab' + (alert ? ' alert' : ''), 'aria-pressed': String(view === key),
       on: { click: function () {
+        if (key !== view) window.scrollTo(0, 0);
         view = key;
         message = null;
         error = '';
@@ -436,17 +447,15 @@ function openDetail(slackId, ym) {
   loadDetail();
 }
 function fixDetailSel() {
-  if (detailSel && !D.memberList.some(function (x) { return x.slackId === detailSel.slackId; })) detailSel = null;
-  if (!detailSel) {
-    const first = D.memberList.find(function (x) { return x.active; }) || D.memberList[0];
-    if (first) detailSel = { slackId: first.slackId, ym: D.ym };
-  }
+  if (detailSel && detailSel.slackId && !D.memberList.some(function (x) { return x.slackId === detailSel.slackId; })) detailSel = null;
+  if (!detailSel) detailSel = { slackId: '', ym: D.ym };
 }
 function loadDetail() {
   if (!detailSel || detailData[detailSel.slackId + '|' + detailSel.ym]) { render(); return; }
   const k = detailSel.slackId + '|' + detailSel.ym;
   const gen = detailGen;
-  call('getEditMonth', [detailSel.slackId, detailSel.ym], function (m) {
+  const req = detailSel.slackId ? ['getEditMonth', [detailSel.slackId, detailSel.ym]] : ['getDetailAll', [detailSel.ym]];
+  call(req[0], req[1], function (m) {
     if (gen === detailGen) detailData[k] = m;
   });
 }
@@ -484,19 +493,60 @@ function detailDay(m, day) {
     }),
     shared ? el('p', { class: 'wd-shared' }, shared) : null);
 }
+function allPerson(day, p) {
+  const total = p.rows.reduce(function (a, r) { return a + Number(r.hours); }, 0);
+  const notes = p.rows.map(function (r) { return String(r.note == null ? '' : r.note).trim(); });
+  const shared = p.rows.length > 1 && notes[0] && notes.every(function (n) { return n === notes[0]; }) ? notes[0] : '';
+  const linkable = p.member && D.memberList.some(function (x) { return x.slackId === p.slackId; });
+  return el('div', { class: 'wd-person', 'data-slack': p.slackId },
+    el('div', { class: 'wd-phead' },
+      linkable
+        ? el('button', { type: 'button', class: 'name-link wd-pname', disabled: busy, 'aria-label': p.name + 'さんの稼働の詳細を見る', on: { click: function () {
+            window.scrollTo(0, 0);
+            detailSel = { slackId: p.slackId, ym: detailSel.ym };
+            message = null;
+            loadDetail();
+          } } }, p.name)
+        : el('span', { class: 'wd-pname' }, p.name),
+      total > D.overHours ? el('span', { class: 'tag over' }, D.overHours + '時間超え') : null,
+      p.pending ? el('span', { class: 'tag req', title: '承認待ちの申請（' + p.pending + '）があります' }, '申請中') : null,
+      el('span', { class: 'grow' }),
+      el('span', { class: 'wd-ptotal' }, total + '時間')),
+    p.rows.map(function (r, i) {
+      return el('div', { class: 'wd-row', 'data-task': r.task },
+        el('span', { class: 'wd-task' }, r.task),
+        el('span', { class: 'wd-h num' }, Number(r.hours) + '時間'),
+        shared ? el('span', { class: 'wd-note' }) : el('span', { class: 'wd-note' + (notes[i] ? '' : ' none') }, notes[i] || '—'));
+    }),
+    shared ? el('p', { class: 'wd-shared' }, shared) : null);
+}
+function allDay(day) {
+  const total = day.people.reduce(function (a, p) { return a + p.rows.reduce(function (b, r) { return b + Number(r.hours); }, 0); }, 0);
+  return el('section', { class: 'wd-day', 'data-ymd': day.ymd, 'aria-label': day.label + 'の報告' },
+    el('div', { class: 'wd-head' },
+      el('b', { class: 'edate' + (day.wd === 0 ? ' sun' : day.wd === 6 ? ' sat' : '') }, day.label),
+      el('span', { class: 'cnt' }, day.people.length + '人'),
+      el('span', { class: 'grow' }),
+      el('span', { class: 'wd-total num' }, '合計 ' + total + '時間')),
+    day.people.map(function (p) { return allPerson(day, p); }));
+}
 function detailView() {
   const head = el('div', { class: 'toolbar-left' },
     el('h1', null, '稼働の詳細'),
-    el('p', { class: 'hint' }, 'メンバーと月を選ぶと、その人の1か月分の報告が、日付ごとに「作業内容・時間・何をしたか」で並びます。報告がない日（作業なし）は出しません。'),
+    el('p', { class: 'hint' }, '最初は全員の報告が、日付の新しい順に並びます（その日に働いた人ごとに、作業内容・時間・何をしたか）。メンバーを選ぶか名前を押すと、その人の1か月分を古い日から見られます。報告がない日（作業なし）は出しません。'),
     el('p', { class: 'hint' }, 'ここは見るだけです。月次レポートの「メンバー別」の名前を押しても開きます。'));
-  if (!detailSel) return [head, el('p', { class: 'empty' }, 'メンバーがいません。「メンバーと作業内容」で追加してください。')];
   const m = detailData[detailSel.slackId + '|' + detailSel.ym];
+  const all = !detailSel.slackId;
   if (!m) return [head, el('p', { class: 'loading' }, '読み込み中…')];
   const months = editMonthList();
   const idx = months.indexOf(detailSel.ym);
   function goMonth(i) { detailSel.ym = months[i]; message = null; loadDetail(); }
-  const days = m.days.filter(function (d) { return dayHours(m, d) > 0; });
-  const total = days.reduce(function (a, d) { return a + dayHours(m, d); }, 0);
+  const days = all ? m.days : m.days.filter(function (d) { return dayHours(m, d) > 0; });
+  const total = all
+    ? m.days.reduce(function (a, d) { return a + d.people.reduce(function (b, p) { return b + p.rows.reduce(function (c, r) { return c + Number(r.hours); }, 0); }, 0); }, 0)
+    : days.reduce(function (a, d) { return a + dayHours(m, d); }, 0);
+  const people = {};
+  if (all) m.days.forEach(function (d) { d.people.forEach(function (p) { people[p.slackId] = true; }); });
   const toolbar = el('div', { class: 'toolbar' },
     el('div', { class: 'toolbar-right' },
       el('label', { for: 'detail-member', css: 'font-weight:700' }, 'メンバー'),
@@ -504,9 +554,11 @@ function detailView() {
         detailSel.slackId = e.target.value;
         message = null;
         loadDetail();
-      } } }, D.memberList.map(function (x) {
-        return el('option', { value: x.slackId, selected: x.slackId === detailSel.slackId }, x.name + (x.active ? '' : '（休止中）'));
-      })),
+      } } },
+        el('option', { value: '', selected: all }, '全員'),
+        D.memberList.map(function (x) {
+          return el('option', { value: x.slackId, selected: x.slackId === detailSel.slackId }, x.name + (x.active ? '' : '（休止中）'));
+        })),
       el('span', { class: 'month-nav' },
         el('button', { type: 'button', id: 'detail-prev', class: 'btn btn-outline', 'aria-label': '前の月', disabled: busy || idx < 0 || idx >= months.length - 1,
           on: { click: function () { goMonth(idx + 1); } } }, '‹'),
@@ -515,14 +567,14 @@ function detailView() {
           on: { click: function () { goMonth(idx - 1); } } }, '›'))),
     el('div', { class: 'toolbar-right' },
       el('span', { class: 'hint wd-summary' }, 'この月の合計 ', el('b', { id: 'detail-month-total', css: 'font-size:18px;color:#1B2433' }, total + '時間'),
-        '　報告した日 ' + days.length + '日'),
+        all ? '　報告した人 ' + Object.keys(people).length + '人' : '　報告した日 ' + days.length + '日'),
       el('button', { type: 'button', id: 'detail-reload', class: 'linkish', disabled: busy, title: '本人の送信や承認で変わった内容を読み直します',
         on: { click: function () {
           delete detailData[detailSel.slackId + '|' + detailSel.ym];
           message = null;
           loadDetail();
         } } }, '読み直す'),
-      el('button', { type: 'button', id: 'detail-edit', class: 'btn btn-outline', disabled: busy, on: { click: function () {
+      all ? null : el('button', { type: 'button', id: 'detail-edit', class: 'btn btn-outline', disabled: busy, on: { click: function () {
         editSel = { slackId: detailSel.slackId, ym: detailSel.ym };
         view = 'edit';
         message = null;
@@ -530,8 +582,8 @@ function detailView() {
         openEdit();
       } } }, 'この月を直す')));
   return [head, toolbar,
-    el('div', { class: 'wd-list', 'aria-label': m.name + 'さんの' + m.label + 'の報告' },
-      days.length ? days.map(function (d) { return detailDay(m, d); }) : el('p', { class: 'hint' }, 'この月の報告はありません。'))];
+    el('div', { class: 'wd-list', 'aria-label': (all ? '全員' : m.name + 'さん') + 'の' + m.label + 'の報告' },
+      days.length ? days.map(function (d) { return all ? allDay(d) : detailDay(m, d); }) : el('p', { class: 'hint' }, 'この月の報告はありません。'))];
 }
 function requestsView() {
   return [
